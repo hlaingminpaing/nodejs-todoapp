@@ -44,13 +44,13 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      # - name: Check required variables
-      #   run: |
-      #     missing=0
-      #     for v in DB_HOST DB_SECRET_ARN; do
-      #       if [ -z "${!v}" ]; then echo "::error::Repository variable $v is not set (Settings -> Secrets and variables -> Actions -> Variables)"; missing=1; fi
-      #     done
-      #     exit $missing
+      - name: Check required variables
+        run: |
+          missing=0
+          for v in DB_HOST DB_SECRET_ARN; do
+            if [ -z "${!v}" ]; then echo "::error::Repository variable $v is not set (Settings -> Secrets and variables -> Actions -> Variables)"; missing=1; fi
+          done
+          exit $missing
 
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
@@ -59,8 +59,6 @@ jobs:
           # OIDC role if AWS_ROLE_ARN is set, otherwise access keys
           role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
           role-session-name: github-${{ github.run_id }}
-          aws-access-key-id: ${{ secrets.AWS_ROLE_ARN == '' && secrets.AWS_ACCESS_KEY_ID || '' }}
-          aws-secret-access-key: ${{ secrets.AWS_ROLE_ARN == '' && secrets.AWS_SECRET_ACCESS_KEY || '' }}
 
       - name: Log in to Amazon ECR
         id: ecr
