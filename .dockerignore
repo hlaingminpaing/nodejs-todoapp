@@ -7,8 +7,5 @@ npm-debug.log
 *.md
 lab-note
 scripts
-buildspec.yaml
-appspec.yaml
 task-definition*.json
-task-definition*.yaml
 compose.yaml

@@ -2,4 +2,4 @@ node_modules/
 .env
 npm-debug.log
 task-definition-temp.json
-imagedefinitions.json
+task-definition-rendered.json

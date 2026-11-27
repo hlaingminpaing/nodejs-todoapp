@@ -24,7 +24,7 @@ Browser ─► ALB ─► ECS service (Fargate tasks, nodejs-todoapp :3000) ─�
 | `.dockerignore`, `.gitignore` | host `node_modules` never copied into the image / not tracked |
 | `compose.yaml` | local app + PostgreSQL 18 |
 | `task-definition.json` | DB environment variables, `secrets` from Secrets Manager, health check, CloudWatch logs; role ARN uses `$AWS_ACCOUNT_ID` |
-| `buildspec.yaml` | `DB_HOST` / `DB_SECRET_ARN` variables + `sed` lines; **fix:** `imagedefinitions.json` used container name `todo-app`, the task definition uses `nodejs-todoapp` |
+| `.github/workflows/deploy-ecs.yml` | GitHub Actions: build, push to ECR, fill `task-definition.json` (incl. `DB_HOST` / `DB_SECRET_ARN`), deploy to ECS |
 
 ### Environment variables
 
@@ -134,15 +134,12 @@ subnets with a NAT Gateway) nothing is needed. Private subnets *without* NAT nee
 ### 2.7 Deploy the new version
 The code changed, so a **new image** is required (it also contains the RDS CA bundle).
 
-**Option A — your CodePipeline (recommended):** edit `buildspec.yaml`:
-```yaml
-    DB_HOST: "todo-db.abc123xyz.ap-southeast-1.rds.amazonaws.com"      # your endpoint
-    DB_SECRET_ARN: "arn:aws:secretsmanager:ap-southeast-1:<acct>:secret:rds!db-...-AbCdEf"   # your secret ARN
-```
-(Neither value is a secret — the ARN only *points* to the secret.) Commit and push; the pipeline builds the image, fills
-`task-definition.json` and registers the new revision.
+**Option A — GitHub Actions (recommended):** add the repository variables `DB_HOST` (RDS endpoint) and `DB_SECRET_ARN`
+(the secret ARN) in GitHub, then push to `main`. Neither value is a secret — the ARN only *points* to the secret. The workflow
+builds the image, fills `task-definition.json`, registers the new revision and updates the service — see README
+"GitHub Actions CI/CD".
 
-**Option B — by hand in the console:**
+**Option B — by hand** (README "Manual Deployment" has the same steps with the AWS CLI):
 1. Build and push the image (README "Manual Deployment"; use a new tag).
 2. **ECS → Task definitions → todo-web-app-task → (latest) → Create new revision** → container `nodejs-todoapp`:
    - Image URI: the new image
@@ -151,8 +148,7 @@ The code changed, so a **new image** is required (it also contains the RDS CA bu
    - Log collection: CloudWatch, group `/ecs/todo-web-app` · Health check: `CMD-SHELL, wget -q -O /dev/null http://127.0.0.1:3000/health || exit 1`
    - **Create**
 3. **Services → todo-web-app-service1 → Update service** → new revision → **Force new deployment** → Update.
-   If the service uses the **CodeDeploy (blue/green)** deployment controller, the console won't update it directly —
-   deploy through CodeDeploy/the pipeline instead.
+   The service must use the **Rolling update** deployment type.
 
 Optional but useful: **EC2 → Target groups → (your target group) → Health checks → Edit → path `/health`** — the load balancer
 then only sends traffic to tasks that can reach the database.
@@ -194,5 +190,4 @@ db.t4g.micro ≈ US$0.02–0.03/hour + 20 GB gp3 storage (Free Tier may cover it
 | Log: `database "todo" does not exist` | "Initial database name" was left empty → create it (CloudShell: `CREATE DATABASE todo;`) or set `DB_NAME=postgres` |
 | Log: `unable to verify the first certificate` / `self-signed certificate` | image built before this change (no CA bundle) → rebuild; or set `DB_SSL=require` temporarily |
 | Log: `no pg_hba.conf entry ... no encryption` | `DB_SSL=disable` against RDS → use `verify-full` |
-| Pipeline deploy fails: container name not found | `imagedefinitions.json` name must be `nodejs-todoapp` (fixed in `buildspec.yaml`) |
 | Local: app exits `ECONNREFUSED` | database not ready → `docker compose ps`, `docker compose logs db` |

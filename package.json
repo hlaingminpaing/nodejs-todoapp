@@ -4,7 +4,8 @@
   "description": "A simple To-Do app as a web application",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "check-env": "node scripts/check-env.js"
   },
   "dependencies": {
     "ejs": "^3.1.9",
