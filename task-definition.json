@@ -40,7 +40,7 @@
         "logConfiguration": {
           "logDriver": "awslogs",
           "options": {
-            "awslogs-group": "/ecs/todo-web-app",
+            "awslogs-group": "/ecs/todo-web-app-task",
             "awslogs-region": "$AWS_DEFAULT_REGION",
             "awslogs-stream-prefix": "app"
           }
