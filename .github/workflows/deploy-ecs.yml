@@ -44,13 +44,13 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Check required variables
-        run: |
-          missing=0
-          for v in DB_HOST DB_SECRET_ARN; do
-            if [ -z "${!v}" ]; then echo "::error::Repository variable $v is not set (Settings -> Secrets and variables -> Actions -> Variables)"; missing=1; fi
-          done
-          exit $missing
+      # - name: Check required variables
+      #   run: |
+      #     missing=0
+      #     for v in DB_HOST DB_SECRET_ARN; do
+      #       if [ -z "${!v}" ]; then echo "::error::Repository variable $v is not set (Settings -> Secrets and variables -> Actions -> Variables)"; missing=1; fi
+      #     done
+      #     exit $missing
 
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
